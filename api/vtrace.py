@@ -4,7 +4,18 @@ import json
 import os
 from http.server import BaseHTTPRequestHandler
 
-import vtracer
+import sys
+import tempfile
+
+# Impor library asli 'vtracer' walau di folder api/ ada file lain bernama sama
+_here = os.path.dirname(os.path.abspath(__file__))
+_saved = list(sys.path)
+sys.path = [p for p in sys.path if os.path.abspath(p or '.') != _here]
+sys.modules.pop('vtracer', None)
+try:
+    import vtracer
+finally:
+    sys.path = _saved
 
 
 def clamp(v, lo, hi, default):
@@ -37,9 +48,7 @@ class handler(BaseHTTPRequestHandler):
             if ',' in b64[:64]:
                 b64 = b64.split(',', 1)[1]
             img = base64.b64decode(b64)
-            svg = vtracer.convert_raw_image_to_svg(
-                img,
-                img_format='png',
+            kw = dict(
                 colormode='color',
                 hierarchical='stacked' if body.get('hierarchical') != 'cutout' else 'cutout',
                 mode='spline',
@@ -52,6 +61,18 @@ class handler(BaseHTTPRequestHandler):
                 splice_threshold=45,
                 path_precision=8,
             )
+            if hasattr(vtracer, 'convert_raw_image_to_svg'):
+                svg = vtracer.convert_raw_image_to_svg(img, img_format='png', **kw)
+            elif hasattr(vtracer, 'convert_image_to_svg_py'):
+                with tempfile.TemporaryDirectory() as td:
+                    pin, pout = os.path.join(td, 'in.png'), os.path.join(td, 'out.svg')
+                    with open(pin, 'wb') as f:
+                        f.write(img)
+                    vtracer.convert_image_to_svg_py(pin, pout, **kw)
+                    with open(pout, 'r', encoding='utf-8') as f:
+                        svg = f.read()
+            else:
+                return self._send(500, {'error': 'VTracer salah: modul=' + str(getattr(vtracer, '__file__', '?')) + ' isi=' + ','.join(x for x in dir(vtracer) if not x.startswith('_'))})
             if '<svg' not in svg:
                 return self._send(502, {'error': 'VTracer tidak mengembalikan SVG.'})
             self._send(200, {'svg': svg})
