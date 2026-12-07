@@ -61,7 +61,18 @@ class handler(BaseHTTPRequestHandler):
                 splice_threshold=45,
                 path_precision=8,
             )
-            if hasattr(vtracer, 'convert_raw_image_to_svg'):
+            if hasattr(vtracer, 'Config'):
+                # vtracer versi baru (API Config)
+                cfg = vtracer.Config(
+                    clustering='color-cluster',
+                    hierarchical=kw['hierarchical'], mode='spline',
+                    filter_speckle=kw['filter_speckle'], color_precision=kw['color_precision'],
+                    layer_difference=kw['layer_difference'], corner_threshold=kw['corner_threshold'],
+                    length_threshold=kw['length_threshold'], max_iterations=10, splice_threshold=45,
+                    path_precision=3, optimize=0,
+                )
+                svg = cfg.convert_bytes(img)
+            elif hasattr(vtracer, 'convert_raw_image_to_svg'):
                 svg = vtracer.convert_raw_image_to_svg(img, img_format='png', **kw)
             elif hasattr(vtracer, 'convert_image_to_svg_py'):
                 with tempfile.TemporaryDirectory() as td:
@@ -72,7 +83,7 @@ class handler(BaseHTTPRequestHandler):
                     with open(pout, 'r', encoding='utf-8') as f:
                         svg = f.read()
             else:
-                return self._send(500, {'error': 'VTracer salah: modul=' + str(getattr(vtracer, '__file__', '?')) + ' isi=' + ','.join(x for x in dir(vtracer) if not x.startswith('_'))})
+                return self._send(500, {'error': 'VTracer salah: isi=' + ','.join(x for x in dir(vtracer) if not x.startswith('_'))})
             if '<svg' not in svg:
                 return self._send(502, {'error': 'VTracer tidak mengembalikan SVG.'})
             self._send(200, {'svg': svg})
