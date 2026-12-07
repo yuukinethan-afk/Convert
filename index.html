@@ -972,7 +972,7 @@ $('go').addEventListener('click', async ()=>{
     setStatus(`Mengirim ke server (${w}×${h}px)…`);
     const eng = $('engine').value;
     const useAi = eng === 'svgai';
-    const url = useAi ? '/api/svgai' : eng === 'vt' ? '/api/vtracer' : '/api/convert';
+    const url = useAi ? '/api/svgai' : eng === 'vt' ? '/api/vtrace' : '/api/convert';
     const payload = useAi ? {image: b64, remove_background: $('rmbg').checked}
       : eng === 'vt' ? {image: b64, color_precision: +$('vtp').value, filter_speckle: +$('vts').value, layer_difference: +$('vtl').value, length_threshold: +$('vtt').value, corner_threshold: +$('vtc').value}
       : {image: b64, options: {}};
