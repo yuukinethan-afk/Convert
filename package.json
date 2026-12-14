@@ -1,6 +1,7 @@
 {
-  "name": "cloudconvert-vectorizer",
+  "name": "image-to-vector",
   "private": true,
-  "version": "1.0.0",
-  "engines": { "node": ">=18" }
+  "dependencies": {
+    "sharp": "^0.33.5"
+  }
 }
